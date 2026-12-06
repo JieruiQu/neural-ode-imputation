@@ -1,0 +1,8 @@
+# Quarto settings for this project (lesson 07).
+project:
+  # Run code in reports from the project folder, so paths like
+  # "results/tables/point_errors.csv" work everywhere, as in the scripts.
+  execute-dir: project
+  # `quarto render` without a file name renders only the reports.
+  render:
+    - reports/*.qmd
