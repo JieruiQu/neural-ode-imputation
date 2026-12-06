@@ -1,4 +1,5 @@
 # docs
 
-Documentation that does not fit in the main README: how to run on a cluster,
-design decisions, a changelog, notes for contributors.
+- `structure.md`: what each folder holds.
+- `software-versions.txt`: every package in the environment, from `pixi list --explicit`.
+- `rulegraph.svg`: the steps of the Snakemake workflow, from `snakemake --rulegraph`.

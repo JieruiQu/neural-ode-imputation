@@ -12,3 +12,27 @@ repository-code: "https://github.com/JieruiQu/neural-ode-imputation"
 license: MIT
 version: 0.1.0
 date-released: "2026-12-06"
+keywords:
+  - reproducibility
+  - continuous glucose monitoring
+  - imputation
+  - neural ODE
+  - conformal prediction
+references:
+  - type: data
+    title: "CGMacros: a scientific dataset for personalized nutrition and diet monitoring"
+    authors:
+      - family-names: "Gutierrez-Osuna"
+        given-names: "Ricardo"
+      - family-names: "Kerr"
+        given-names: "David"
+      - family-names: "Mortazavi"
+        given-names: "Bobak"
+      - family-names: "Das"
+        given-names: "Anurag"
+    publisher:
+      name: "PhysioNet"
+    version: "1.0.0"
+    year: 2025
+    doi: "10.13026/3z8q-x658"
+    license: CC-BY-NC-SA-4.0

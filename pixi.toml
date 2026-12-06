@@ -24,8 +24,7 @@ pyyaml = ">=6.0.3,<7"
 
 [tasks]
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
-# `reproduce` must rebuild every result from the raw data with one command.
-# The lessons replace this placeholder with real steps.
+# `reproduce` rebuilds every result from the raw data with one command.
 download = { cmd = "python scripts/download_data.py", description = "Download the raw data and the model weights, and verify checksums" }
 run-snakemake = { cmd = "snakemake --cores 4", depends-on = ["download"], description = "Run the workflow with Snakemake" }
 train = { cmd = "snakemake --cores 4 data/processed/cgm.csv data/processed/participants.csv && python scripts/train_neural_ode.py", depends-on = ["download"], description = "Train the Neural ODE once (not part of reproduce)" }
