@@ -1,0 +1,30 @@
+# Gap-filling of CGM data, from the raw CGMacros ZIP to the results.
+# Run from the project folder:  pixi run run-snakemake
+
+
+configfile: "config/config.yaml"
+
+
+rule prepare_cgm:
+    input:
+        config["raw_zip"],
+    output:
+        cgm="data/processed/cgm.csv",
+        participants="data/processed/participants.csv",
+    params:
+        cutoffs=config["hba1c_cutoffs"],
+        episode_break=config["episode_break_min"],
+        seed=config["split_seed"],
+        n_calibration=config["n_calibration_per_group"],
+        n_test=config["n_test_per_group"],
+    shell:
+        "python scripts/prepare_cgm.py {input} {output.cgm} {output.participants}"
+        " --hba1c-cutoffs {params.cutoffs} --episode-break {params.episode_break}"
+        " --seed {params.seed} --n-calibration {params.n_calibration} --n-test {params.n_test}"
+
+
+rule all:
+    default_target: True
+    input:
+        "data/processed/cgm.csv",
+        "data/processed/participants.csv",
