@@ -52,10 +52,28 @@ rule interpolate:
         " --methods {params.methods} --sensor-range {params.sensor_range}"
 
 
+rule predict_neural_ode:
+    input:
+        cgm="data/processed/cgm.csv",
+        masks="data/processed/masks.csv",
+        participants="data/processed/participants.csv",
+        weights=config["neural_ode"]["weights"],
+    output:
+        "results/predictions/neural_ode.csv",
+    params:
+        sensor_range=config["sensor_range"],
+    shell:
+        "python scripts/predict_neural_ode.py {input.cgm} {input.masks} {input.participants}"
+        " {input.weights} {output} --sensor-range {params.sensor_range}"
+
+
 rule evaluate:
     input:
         participants="data/processed/participants.csv",
-        predictions="results/predictions/interpolation.csv",
+        predictions=[
+            "results/predictions/interpolation.csv",
+            "results/predictions/neural_ode.csv",
+        ],
     output:
         "results/tables/point_errors.csv",
     params:
