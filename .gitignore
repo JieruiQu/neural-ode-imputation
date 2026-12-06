@@ -11,6 +11,9 @@ data/processed/**
 results/**
 !results/README.md
 
+# Model weights are published with a GitHub release, not committed (see models/README.md)
+models/*.pt
+
 # Saved container images (archive them with a release, not in Git)
 containers/*.tar.gz
 containers/*.sif
