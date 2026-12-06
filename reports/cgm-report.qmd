@@ -1,0 +1,196 @@
+---
+title: "Filling gaps in CGM data"
+subtitle: "Interpolation and a Neural ODE, with split conformal intervals"
+author: "Jierui Qu"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    code-tools: true
+execute:
+  warning: false
+bibliography: references.bib
+jupyter: python3
+---
+
+## Question
+
+When a continuous glucose monitor (CGM) loses data, how well can we fill the
+gap, and how wide must an interval be to contain the true glucose value? We
+compare three interpolation methods and a small Neural ODE, and put a split
+conformal interval around each of them.
+
+```{python}
+#| label: setup
+import sys
+
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scipy
+import torch
+import yaml
+
+with open("config/config.yaml") as fh:
+    config = yaml.safe_load(fh)
+cgm = pd.read_csv("data/processed/cgm.csv")
+participants = pd.read_csv("data/processed/participants.csv")
+errors = pd.read_csv("results/tables/point_errors.csv")
+intervals = pd.read_csv("results/tables/intervals.csv")
+
+METHODS = {"linear": "Linear", "pchip": "PCHIP", "cubic_spline": "Cubic spline", "neural_ode": "Neural ODE"}
+errors["method"] = errors["method"].map(METHODS)
+intervals["method"] = intervals["method"].map(METHODS)
+intervals["coverage"] = 100 * intervals["coverage"]
+
+
+def value(table, column, mechanism, method, subset="all"):
+    """One number from a results table, for use in the text."""
+    rows = table[(table["mechanism"] == mechanism) & (table["method"] == method) & (table["subset"] == subset)]
+    return rows[column].item()
+
+
+longest_gap = f"gap > {config['gap_bins_min'][-1]} min"
+```
+
+## Data
+
+We use CGMacros v1.0.0 [@cgmacros]:
+`{python} len(participants)` adults who wore a Dexcom CGM for about ten days.
+The published files have one row per minute, but Dexcom measures every 5
+minutes; the minutes in between were filled by linear interpolation. We keep
+only the `{python} f"{len(cgm):,}"` real readings. Each participant is in a
+group by HbA1c (cut-offs `{python} config["hba1c_cutoffs"][0]`% and
+`{python} config["hba1c_cutoffs"][1]`%), and each group is split at random
+into training, calibration and test participants (@tbl-participants).
+
+```{python}
+#| label: tbl-participants
+#| tbl-cap: "Participants by group and by role in the analysis."
+pd.crosstab(participants["group"], participants["split"])[["train", "calibration", "test"]]
+```
+
+## Methods
+
+In each recording we hide `{python} f"{config['mask_fraction']:.0%}"` of the
+readings in two ways: single readings at random (MCAR), or blocks of
+`{python} ", ".join(str(5 * n) for n in config["block_lengths"])` minutes,
+like a sensor dropout (Block). Four methods fill them from the readings that
+remain:
+
+- **Linear** interpolation;
+- **PCHIP**, a shape-preserving cubic interpolation [@fritsch1980];
+- **Cubic spline**, a natural cubic spline;
+- **Neural ODE**: between readings, a hidden state follows a learned
+  differential equation, and each reading updates it [@chen2018; @rubanova2019].
+  It runs forward and backward in time. We trained it once on the
+  `{python} int((participants["split"] == "train").sum())` training participants;
+  the workflow downloads its weights.
+
+For each method, the **split conformal** interval [@vovk2005; @lei2018] is the
+prediction plus or minus *q*, where *q* is the conformal quantile of the
+absolute errors on the calibration participants. It should contain the true
+value for `{python} f"{config['conformal_level']:.0%}"` of the readings. All
+results are on the `{python} int((participants["split"] == "test").sum())` test
+participants.
+
+## How well are the gaps filled?
+
+```{python}
+#| label: tbl-errors
+#| tbl-cap: "Root mean squared error (mg/dL) on the hidden readings of the test participants."
+overall = errors[errors["subset"] == "all"]
+overall.pivot(index="method", columns="mechanism", values="rmse").loc[list(METHODS.values()), ["MCAR", "Block"]]
+```
+
+Single missing readings are easy to fill: all methods have an RMSE of about
+`{python} f"{overall.loc[overall['mechanism'] == 'MCAR', 'rmse'].min():.1f}"` to
+`{python} f"{overall.loc[overall['mechanism'] == 'MCAR', 'rmse'].max():.1f}"` mg/dL
+(@tbl-errors). Blocks are much harder, and the error grows with the length of
+the gap (@fig-gap-error). For gaps longer than
+`{python} config["gap_bins_min"][-1]` minutes, the Neural ODE has the lowest
+RMSE (`{python} value(errors, "rmse", "Block", "Neural ODE", longest_gap)` mg/dL,
+against `{python} value(errors, "rmse", "Block", "PCHIP", longest_gap)` for
+PCHIP), while the cubic spline overshoots
+(`{python} value(errors, "rmse", "Block", "Cubic spline", longest_gap)` mg/dL).
+For short gaps, the interpolation methods are better than the Neural ODE.
+
+```{python}
+#| label: fig-gap-error
+#| fig-cap: "RMSE by gap length, for blocks of missing readings (test participants)."
+#| fig-alt: "Line plot of RMSE in mg/dL against gap length in four bins, from 30 minutes or less to more than 150 minutes, one line per method. The error of every method rises with gap length, from about 3 to 5 mg/dL for the shortest gaps to between 26 and 38 mg/dL for the longest. The cubic spline rises most steeply. The Neural ODE has the highest error for short gaps and the lowest for gaps over 150 minutes."
+gaps = errors[(errors["mechanism"] == "Block") & errors["subset"].str.startswith("gap")]
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for name, marker in zip(METHODS.values(), "osD^"):
+    df = gaps[gaps["method"] == name]
+    ax.plot(df["subset"], df["rmse"], marker=marker, label=name)
+ax.set_xlabel("Gap length")
+ax.set_ylabel("RMSE (mg/dL)")
+ax.legend()
+plt.show()
+```
+
+## Do the intervals contain the true value?
+
+```{python}
+#| label: tbl-intervals
+#| tbl-cap: "Coverage (%) and width (mg/dL) of the split conformal intervals on the test participants."
+table = intervals[intervals["subset"] == "all"].pivot(index="method", columns="mechanism", values=["coverage", "width"])
+table.loc[list(METHODS.values()), [("coverage", "MCAR"), ("width", "MCAR"), ("coverage", "Block"), ("width", "Block")]]
+```
+
+Over all test readings, coverage is close to the target of
+`{python} f"{config['conformal_level']:.0%}"` (@tbl-intervals): from
+`{python} f"{intervals.loc[intervals['subset'] == 'all', 'coverage'].min():.1f}"`% to
+`{python} f"{intervals.loc[intervals['subset'] == 'all', 'coverage'].max():.1f}"`%.
+Methods with smaller errors get narrower intervals. But each method has one
+width for every gap, so short gaps are over-covered and long gaps
+under-covered (@fig-gap-coverage): above
+`{python} config["gap_bins_min"][-1]` minutes, coverage falls to
+`{python} f"{value(intervals, 'coverage', 'Block', 'PCHIP', longest_gap):.1f}"`% for
+PCHIP and `{python} f"{value(intervals, 'coverage', 'Block', 'Neural ODE', longest_gap):.1f}"`%
+for the Neural ODE. Block coverage is also a little below the target overall,
+probably because `{python} int((participants["split"] == "calibration").sum())`
+calibration participants do not cover all the differences between people.
+
+```{python}
+#| label: fig-gap-coverage
+#| fig-cap: "Coverage of the split conformal intervals by gap length, for blocks of missing readings. The dashed line is the target."
+#| fig-alt: "Line plot of coverage in percent against gap length in four bins, one line per method, with a dashed line at the 90 percent target. All methods cover 100 percent of the shortest gaps, about 94 to 99 percent of gaps of 30 to 75 minutes, about 88 to 90 percent of gaps of 75 to 150 minutes, and only 76 to 82 percent of gaps over 150 minutes, where the Neural ODE is highest."
+gaps = intervals[(intervals["mechanism"] == "Block") & intervals["subset"].str.startswith("gap")]
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for name, marker in zip(METHODS.values(), "osD^"):
+    df = gaps[gaps["method"] == name]
+    ax.plot(df["subset"], df["coverage"], marker=marker, label=name)
+ax.axhline(100 * config["conformal_level"], color="grey", linestyle="--")
+ax.set_xlabel("Gap length")
+ax.set_ylabel("Coverage (%)")
+ax.legend()
+plt.show()
+```
+
+## Conclusion
+
+Simple interpolation fills short gaps in CGM data well; for gaps of several
+hours, the Neural ODE is somewhat better and the cubic spline much worse. Split
+conformal intervals reach about the target coverage overall, but not for the
+longest gaps, where they would be needed most: the next step would be an
+interval whose width depends on the gap length.
+
+## Software
+
+```{python}
+#| label: versions
+print(f"Python {sys.version.split()[0]}, numpy {np.__version__}, pandas {pd.__version__}, "
+      f"scipy {scipy.__version__}, PyTorch {torch.__version__}, matplotlib {matplotlib.__version__}")
+```
+
+The exact versions of every package are in `pixi.lock`.
+
+## References
+
+::: {#refs}
+:::
