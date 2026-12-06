@@ -1,0 +1,13 @@
+Name         Version  Build                         Size  Kind   Source
+ipykernel    7.4.0    pyhdba7688_0            139.66 KiB  conda  https://conda.anaconda.org/conda-forge
+jupyterlab   4.6.7    pyhd8ed1ab_0             13.09 MiB  conda  https://conda.anaconda.org/conda-forge
+matplotlib   3.11.2   py313h8db8848_1          14.64 KiB  conda  https://conda.anaconda.org/conda-forge
+numpy        2.5.5    py313hee60bf7_1           6.89 MiB  conda  https://conda.anaconda.org/conda-forge
+pandas       3.1.2    np2py313h40c7024_1       15.27 MiB  conda  https://conda.anaconda.org/conda-forge
+papermill    2.7.0    pyhd8ed1ab_0             69.24 KiB  conda  https://conda.anaconda.org/conda-forge
+python       3.13.18  h7ab1b9b_101_cp313       11.44 MiB  conda  https://conda.anaconda.org/conda-forge
+pytorch-cpu  2.15.0   cpu_generic_hcc7c195_2   60.04 KiB  conda  https://conda.anaconda.org/conda-forge
+pyyaml       6.0.3    py313h0984dbd_4         199.48 KiB  conda  https://conda.anaconda.org/conda-forge
+quarto       1.11.9   h067315b_0               23.62 MiB  conda  https://conda.anaconda.org/conda-forge
+scipy        1.18.1   py313h74a773a_5          14.01 MiB  conda  https://conda.anaconda.org/conda-forge
+snakemake    9.24.0   hdfd78af_0               11.06 KiB  conda  https://conda.anaconda.org/bioconda
