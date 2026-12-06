@@ -83,7 +83,25 @@ rule evaluate:
         " --gap-bins {params.gap_bins}"
 
 
+rule conformal:
+    input:
+        participants="data/processed/participants.csv",
+        predictions=[
+            "results/predictions/interpolation.csv",
+            "results/predictions/neural_ode.csv",
+        ],
+    output:
+        "results/tables/intervals.csv",
+    params:
+        level=config["conformal_level"],
+        gap_bins=config["gap_bins_min"],
+    shell:
+        "python scripts/conformal.py {input.participants} {output} {input.predictions}"
+        " --level {params.level} --gap-bins {params.gap_bins}"
+
+
 rule all:
     default_target: True
     input:
         "results/tables/point_errors.csv",
+        "results/tables/intervals.csv",

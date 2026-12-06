@@ -10,6 +10,19 @@ import numpy as np
 import pandas as pd
 
 
+def by_subset(df, gap_edges):
+    """Stack the rows three times: all together, by gap length bin (shortest first) and by group."""
+    labels = [f"gap <= {gap_edges[0]} min"]
+    labels += [f"gap {a}-{b} min" for a, b in zip(gap_edges, gap_edges[1:])]
+    labels += [f"gap > {gap_edges[-1]} min"]
+    gap_bin = pd.cut(df["gap_min"], [0, *gap_edges, np.inf], labels=labels).astype(str)
+    return pd.concat([
+        df.assign(subset="all"),
+        df.assign(subset=gap_bin).sort_values("gap_min"),
+        df.assign(subset=df["group"]),
+    ])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("participants_csv")
@@ -22,19 +35,8 @@ def main():
     predictions = pd.concat(pd.read_csv(path) for path in args.predictions_csv)
     test = predictions.merge(participants[participants["split"] == "test"], on="subject")
 
-    # Gap length bins, e.g. "gap <= 30 min", "gap 30-75 min", "gap > 150 min"
-    edges = args.gap_bins
-    labels = [f"gap <= {edges[0]} min"]
-    labels += [f"gap {a}-{b} min" for a, b in zip(edges, edges[1:])]
-    labels += [f"gap > {edges[-1]} min"]
-    test["gap_bin"] = pd.cut(test["gap_min"], [0, *edges, np.inf], labels=labels).astype(str)
-
-    # Errors over all test readings, by gap length (shortest first) and by group
-    subsets = pd.concat([
-        test.assign(subset="all"),
-        test.sort_values("gap_min").assign(subset=lambda df: df["gap_bin"]),
-        test.assign(subset=test["group"]),
-    ])
+    # Errors over all test readings, by gap length and by group
+    subsets = by_subset(test, args.gap_bins)
     subsets["squared"] = (subsets["predicted"] - subsets["glucose"]) ** 2
     subsets["absolute"] = (subsets["predicted"] - subsets["glucose"]).abs()
     errors = (
