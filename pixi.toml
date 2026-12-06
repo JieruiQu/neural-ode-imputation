@@ -16,9 +16,13 @@ ipykernel = ">=7"
 pandas = ">=2"
 matplotlib = ">=3.9"
 papermill = ">=2.6"   # Quarto needs it for report parameters (-P)
+numpy = ">=2.5.5,<3"
+scipy = ">=1.18.1,<2"
+pytorch-cpu = ">=2.15.0,<3"
 
 [tasks]
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
 # `reproduce` must rebuild every result from the raw data with one command.
 # The lessons replace this placeholder with real steps.
-reproduce = { cmd = "python -c \"print('Nothing to reproduce yet: add your steps to the reproduce task in pixi.toml')\"", description = "Rebuild all results from raw data" }
+download = { cmd = "python scripts/download_data.py", description = "Download the raw data and verify checksums" }
+reproduce = [{ task = "download" }]
