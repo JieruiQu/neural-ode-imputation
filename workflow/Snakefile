@@ -23,8 +23,49 @@ rule prepare_cgm:
         " --seed {params.seed} --n-calibration {params.n_calibration} --n-test {params.n_test}"
 
 
+rule make_masks:
+    input:
+        "data/processed/cgm.csv",
+    output:
+        "data/processed/masks.csv",
+    params:
+        fraction=config["mask_fraction"],
+        lengths=config["block_lengths"],
+        probs=config["block_probs"],
+        seed=config["mask_seed"],
+    shell:
+        "python scripts/make_masks.py {input} {output} --fraction {params.fraction}"
+        " --block-lengths {params.lengths} --block-probs {params.probs} --seed {params.seed}"
+
+
+rule interpolate:
+    input:
+        cgm="data/processed/cgm.csv",
+        masks="data/processed/masks.csv",
+    output:
+        "results/predictions/interpolation.csv",
+    params:
+        methods=config["interpolation_methods"],
+        sensor_range=config["sensor_range"],
+    shell:
+        "python scripts/interpolate.py {input.cgm} {input.masks} {output}"
+        " --methods {params.methods} --sensor-range {params.sensor_range}"
+
+
+rule evaluate:
+    input:
+        participants="data/processed/participants.csv",
+        predictions="results/predictions/interpolation.csv",
+    output:
+        "results/tables/point_errors.csv",
+    params:
+        gap_bins=config["gap_bins_min"],
+    shell:
+        "python scripts/evaluate.py {input.participants} {output} {input.predictions}"
+        " --gap-bins {params.gap_bins}"
+
+
 rule all:
     default_target: True
     input:
-        "data/processed/cgm.csv",
-        "data/processed/participants.csv",
+        "results/tables/point_errors.csv",
