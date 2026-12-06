@@ -31,6 +31,24 @@ pixi run reproduce    # downloads the raw data and rebuilds every result
 `pixi run reproduce` must work on a fresh clone of this repository. A GitHub
 Action (`.github/workflows/reproduce.yml`) checks that on every push.
 
+## Container
+
+`containers/Dockerfile` builds an image with the same packages as `pixi.lock`.
+You need [Docker](https://docs.docker.com/get-docker/) and about 15 GB of free
+disk space. From this folder:
+
+```bash
+docker build --platform linux/amd64 -f containers/Dockerfile \
+  --build-arg ENV_NAME=default -t neural-ode-imputation:0.1.0 .
+docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work neural-ode-imputation:0.1.0 \
+  bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/cgm-report.qmd"
+```
+
+The project folder is mounted at `/work`, so the results appear in `results/`
+and `reports/` as with Pixi. The image I built on 2026-12-06 has ID
+`sha256:559d6a5c603f2eb167ad3bb5b7b35b482ef004b476ca7ea19539297e576cf997`, and
+its result tables are identical to those made with Pixi on my laptop.
+
 ## What is where
 
 | Folder | What goes in it | Rule |
