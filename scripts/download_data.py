@@ -10,6 +10,7 @@ import csv
 import hashlib
 import os
 import stat
+import time
 import urllib.request
 from pathlib import Path
 
@@ -25,12 +26,21 @@ def sha256(path):
     return h.hexdigest()
 
 
-def download(url, dest):
+def download(url, dest, attempts=3):
     print(f"Downloading {url}", flush=True)
     request = urllib.request.Request(url, headers={"User-Agent": "neural-ode-imputation"})
-    with urllib.request.urlopen(request, timeout=60) as response, open(dest, "wb") as out:
-        while chunk := response.read(1 << 20):
-            out.write(chunk)
+    # Servers sometimes fail for a moment: wait and try again
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response, open(dest, "wb") as out:
+                while chunk := response.read(1 << 20):
+                    out.write(chunk)
+            return
+        except OSError as err:
+            if attempt == attempts:
+                raise
+            print(f"Attempt {attempt} failed ({err}); retrying in {10 * attempt} s", flush=True)
+            time.sleep(10 * attempt)
 
 
 def main():

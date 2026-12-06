@@ -4,8 +4,10 @@ Files that describe the raw data. They are small, written by hand and committed.
 
 ## sources.tsv
 
-Where each raw file comes from. Columns: `name`; `url` (download link on
-PhysioNet); `dest` (where it goes in the project).
+Where each raw file comes from. Columns: `name`; `url` (download link);
+`dest` (where it goes in the project). The links point to PhysioNet's open
+data bucket on AWS (`s3://physionet-open/cgmacros/1.0.0/`), the same files
+that <https://physionet.org/files/cgmacros/1.0.0/> serves.
 
 ## checksums.sha256
 

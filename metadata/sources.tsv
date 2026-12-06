@@ -1,4 +1,4 @@
 name	url	dest
-cgmacros	https://physionet.org/files/cgmacros/1.0.0/CGMacros_dateshifted365.zip	data/raw/CGMacros_dateshifted365.zip
-dictionary_bio	https://physionet.org/files/cgmacros/1.0.0/DataDictionary_Bio.csv	data/raw/DataDictionary_Bio.csv
-dictionary_cgm	https://physionet.org/files/cgmacros/1.0.0/DataDictionary_CGMacros-00X.csv	data/raw/DataDictionary_CGMacros-00X.csv
+cgmacros	https://physionet-open.s3.amazonaws.com/cgmacros/1.0.0/CGMacros_dateshifted365.zip	data/raw/CGMacros_dateshifted365.zip
+dictionary_bio	https://physionet-open.s3.amazonaws.com/cgmacros/1.0.0/DataDictionary_Bio.csv	data/raw/DataDictionary_Bio.csv
+dictionary_cgm	https://physionet-open.s3.amazonaws.com/cgmacros/1.0.0/DataDictionary_CGMacros-00X.csv	data/raw/DataDictionary_CGMacros-00X.csv
