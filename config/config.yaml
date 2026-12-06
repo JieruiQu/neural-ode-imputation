@@ -12,3 +12,18 @@ episode_break_min: 360
 split_seed: 2026
 n_calibration_per_group: 3
 n_test_per_group: 3
+
+# Missing data: hide this fraction of the readings inside each episode
+mask_fraction: 0.25
+mask_seed: 2027
+
+# Block dropouts: lengths in readings (15, 60, 120 and 240 minutes) and how often each is drawn
+block_lengths: [3, 12, 24, 48]
+block_probs: [0.50, 0.25, 0.15, 0.10]
+
+# Interpolation methods, and the measuring range of the Dexcom sensor (mg/dL)
+interpolation_methods: [linear, pchip, cubic_spline]
+sensor_range: [40, 400]
+
+# Edges (minutes) of the gap length bins in the error tables
+gap_bins_min: [30, 75, 150]
