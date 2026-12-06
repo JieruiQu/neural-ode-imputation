@@ -1,0 +1,14 @@
+# Settings for the workflow in workflow/Snakefile.
+raw_zip: data/raw/CGMacros_dateshifted365.zip
+
+# HbA1c cut-offs (%) between Healthy, Pre-diabetes and T2D (ADA criteria)
+hba1c_cutoffs: [5.7, 6.5]
+
+# A gap longer than this (minutes) starts a new episode; we never fill across it
+episode_break_min: 360
+
+# Participants per group held out for calibration and for testing;
+# the others train the Neural ODE
+split_seed: 2026
+n_calibration_per_group: 3
+n_test_per_group: 3
