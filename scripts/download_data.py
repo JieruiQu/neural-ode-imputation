@@ -1,7 +1,7 @@
-"""Download the CGMacros data into data/raw/ and check it.
+"""Download the CGMacros data and the Neural ODE weights, and check them.
 
 Reads   metadata/sources.tsv        where each file comes from
-Checks  metadata/checksums.sha256   SHA-256 of every raw file we keep
+Checks  metadata/checksums.sha256   SHA-256 of every downloaded file
 Files that are already present and correct are not downloaded again.
 Run it from the project folder.
 """
@@ -62,10 +62,10 @@ def main():
         if sha256(dest) != expected[source["dest"]]:
             raise SystemExit(f"{dest}: checksum does not match metadata/checksums.sha256")
 
-    # Raw data is never edited: make it read-only
+    # Downloaded files are never edited: make them read-only
     for name in expected:
         os.chmod(name, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    print(f"OK: all {len(expected)} raw files present, sha256 verified, read-only")
+    print(f"OK: all {len(expected)} files present, sha256 verified, read-only")
 
 
 if __name__ == "__main__":
