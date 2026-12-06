@@ -61,7 +61,7 @@ every 5 minutes) and each participant's HbA1c, which sets their group.
 The data is one ZIP file of 627 MB, plus two small data dictionaries. Download
 and check them with:
 
-    pixi exec python scripts/download_data.py
+    pixi run download
 
 Sources, checksums and the meaning of each file are in `metadata/`.
 
