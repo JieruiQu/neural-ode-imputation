@@ -28,6 +28,9 @@ sensor_range: [40, 400]
 # Edges (minutes) of the gap length bins in the error tables
 gap_bins_min: [30, 75, 150]
 
+# Target coverage of the split conformal intervals
+conformal_level: 0.90
+
 # Neural ODE (scripts/neural_ode.py), trained once with `pixi run train`
 neural_ode:
   weights: models/neural_ode.pt
