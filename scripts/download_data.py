@@ -1,0 +1,62 @@
+"""Download the CGMacros data into data/raw/ and check it.
+
+Reads   metadata/sources.tsv        where each file comes from
+Checks  metadata/checksums.sha256   SHA-256 of every raw file we keep
+Files that are already present and correct are not downloaded again.
+Run it from the project folder.
+"""
+
+import csv
+import hashlib
+import os
+import stat
+import urllib.request
+from pathlib import Path
+
+SOURCES = Path("metadata/sources.tsv")
+CHECKSUMS = Path("metadata/checksums.sha256")
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def download(url, dest):
+    print(f"Downloading {url}", flush=True)
+    request = urllib.request.Request(url, headers={"User-Agent": "neural-ode-imputation"})
+    with urllib.request.urlopen(request, timeout=60) as response, open(dest, "wb") as out:
+        while chunk := response.read(1 << 20):
+            out.write(chunk)
+
+
+def main():
+    expected = {}
+    for line in CHECKSUMS.read_text().splitlines():
+        value, name = line.split()
+        expected[name] = value
+    with open(SOURCES, newline="") as fh:
+        sources = list(csv.DictReader(fh, delimiter="\t"))
+
+    # Download each file that is missing or changed, then check it
+    for source in sources:
+        dest = Path(source["dest"])
+        if dest.exists() and sha256(dest) == expected[source["dest"]]:
+            continue
+        if dest.exists():
+            os.chmod(dest, stat.S_IRUSR | stat.S_IWUSR)
+        download(source["url"], dest)
+        if sha256(dest) != expected[source["dest"]]:
+            raise SystemExit(f"{dest}: checksum does not match metadata/checksums.sha256")
+
+    # Raw data is never edited: make it read-only
+    for name in expected:
+        os.chmod(name, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+    print(f"OK: all {len(expected)} raw files present, sha256 verified, read-only")
+
+
+if __name__ == "__main__":
+    main()
