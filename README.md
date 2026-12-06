@@ -58,8 +58,20 @@ participants (15 healthy, 16 with pre-diabetes, 14 with type 2 diabetes) who
 wore two CGMs for ten days. This project uses only the Dexcom readings (one
 every 5 minutes) and each participant's HbA1c, which sets their group.
 
-The data is one ZIP file of 627 MB. `scripts/download_data.py` downloads it and
-checks its SHA256 checksum. Sources and checksums are in `metadata/`.
+The data is one ZIP file of 627 MB, plus two small data dictionaries. Download
+and check them with:
+
+    pixi exec python scripts/download_data.py
+
+Sources, checksums and the meaning of each file are in `metadata/`.
+
+## Data availability
+
+The raw data is CGMacros v1.0.0, openly available on PhysioNet at
+<https://doi.org/10.13026/3z8q-x658> under the CC BY-NC-SA 4.0 license. It is
+not stored in this repository: `scripts/download_data.py` downloads it and
+checks it against the SHA-256 checksums published by PhysioNet. All derived
+data and results are rebuilt from it with `pixi run reproduce`.
 
 ## How to cite
 
