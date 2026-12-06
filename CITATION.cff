@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Neural ODE imputation of CGM gaps"
+abstract: "Gap-filling of continuous glucose monitoring data with interpolation and a Neural ODE, with conformal uncertainty intervals"
+type: software
+authors:
+  - given-names: "Jierui"
+    family-names: "Qu"
+    email: "Jierui.Qu@mbzuai.ac.ae"
+    orcid: "https://orcid.org/0009-0009-6197-5032"
+repository-code: "https://github.com/JieruiQu/neural-ode-imputation"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-06"
